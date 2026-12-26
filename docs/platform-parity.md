@@ -96,7 +96,7 @@ For iPhone, "has it" means "in build 19". origin/main of the iPhone repo is stal
 | KM freeze at 80 | lead, admin | ✅ | ✅ | ✅ | Android: KM_EXCEPTION_THRESHOLD = 80, frozen mark |
 | Event form autosave on device | lead | ✅ | ✅ | ✅ | |
 | 7-day edit lock for non-admins | lead | ✅ | ✅ | ✅ | |
-| מיקום הנת״צ next to נת״צ | lead | ✅ | ❌ | ❌ | Optional short text on the regular event form and the event page (2026-12-02). Column `events.bus_lane_location` is already on the live database. Phones read `events` and do not show or write it. |
+| מיקום הנת״צ next to נת״צ | lead | ✅ | ❌ | ❌ | Optional short text on the regular event form and the event page (2026-12-02), and in the cockpit form (2026-12-26). Column `events.bus_lane_location` is already on the live database. Phones read `events` and do not show or write it. |
 
 ## Event page and photos
 
@@ -234,6 +234,7 @@ For iPhone, "has it" means "in build 19". origin/main of the iPhone repo is stal
 
 ## Change log
 
+- 2026-12-26: web: מיקום הנת״צ also shows in the cockpit form. Picking a junction in מיקום no longer replaces a כביש the person chose; it fills the road only when it is empty, עירוני, or was filled in by an earlier junction. Android and iPhone not checked for the road rule.
 - 2026-12-26: web: in an Android browser, the event's photo area has `צילום תמונה`, which opens the phone's camera, next to `בחירה מהגלריה`, which opens the gallery as before. Android's own picker stopped offering the camera. iPhone and computers keep the one button. The Android and iPhone apps not changed.
 - 2026-12-25: web: a search sentence can combine conditions: my part in the event, who led or volunteered, shift or regular events, kind and number of treated vehicles, ק״מ (leads and admins), what is missing in the report, weekday and hours. Search covers the new site by default; admins add the old site with `הרחבת החיפוש לאתר הישן`.
 - 2026-12-25: web: the cockpit shows the event's העשרות under the form, to read and to add, and picks up an העשרה added on a phone within about 20 seconds. The paperclip in the events list now also marks an event whose only photo is in an העשרה. A new empty event with an העשרה is no longer dropped when the person leaves it. Android and iPhone not changed.

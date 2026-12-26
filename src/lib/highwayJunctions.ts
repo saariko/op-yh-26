@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { roadNeedsPlacesLocation } from './systemDistricts'
 
 export const JUNCTION_PLACE_ID_PREFIX = 'junction:'
 
@@ -73,13 +74,23 @@ export function matchingRoadIdForJunction(
   return null
 }
 
-/** A junction is the source of truth: overwrite with a match, otherwise preserve the road. */
-export function roadIdAfterJunctionSelection(
-  currentRoadId: string,
-  junctionRoads: string | null | undefined,
-  lookups: RoadLookup[],
-): string {
-  return matchingRoadIdForJunction(junctionRoads, lookups) ?? currentRoadId
+/**
+ * A road the person chose always stays. The junction fills the road only when it
+ * is empty, the general urban road, or was itself filled in by an earlier junction.
+ */
+export function roadIdAfterJunctionSelection(input: {
+  currentRoadId: string
+  autoFilledRoadId: string | null
+  junctionRoads: string | null | undefined
+  roads: RoadLookup[]
+}): string {
+  const { currentRoadId, autoFilledRoadId, junctionRoads, roads } = input
+  const mayReplaceRoad =
+    !currentRoadId ||
+    currentRoadId === autoFilledRoadId ||
+    roadNeedsPlacesLocation(roads, currentRoadId)
+  if (!mayReplaceRoad) return currentRoadId
+  return matchingRoadIdForJunction(junctionRoads, roads) ?? currentRoadId
 }
 
 export type JunctionQueryParts = {
