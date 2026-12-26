@@ -191,10 +191,45 @@ describe('junction road matching', () => {
     ).toBe('r40')
   })
 
-  it('overwrites an existing road when the selected junction resolves', () => {
-    expect(roadIdAfterJunctionSelection('', '4/721', roads)).toBe('r4')
-    expect(roadIdAfterJunctionSelection('', '90/57', roads)).toBe('')
-    expect(roadIdAfterJunctionSelection('r44', '4/721', roads)).toBe('r4')
-    expect(roadIdAfterJunctionSelection('r44', '90/57', roads)).toBe('r44')
+  describe('road after a junction is picked', () => {
+    const pickJunction = (
+      currentRoadId: string,
+      junctionRoads: string | null,
+      autoFilledRoadId: string | null = null,
+    ) =>
+      roadIdAfterJunctionSelection({
+        currentRoadId,
+        autoFilledRoadId,
+        junctionRoads,
+        roads: [...roads, { id: 'urban-live', name: 'עירוני' }],
+      })
+
+    it('fills an empty road from the junction', () => {
+      expect(pickJunction('', '4/721')).toBe('r4')
+    })
+
+    it('keeps the road the person chose, on the junction or not', () => {
+      expect(pickJunction('r44', '4/44')).toBe('r44')
+      expect(pickJunction('r44', '4/721')).toBe('r44')
+    })
+
+    it('replaces the general urban road', () => {
+      expect(pickJunction('urban', '4/721')).toBe('r4')
+      expect(pickJunction('urban-live', '4/721')).toBe('r4')
+    })
+
+    it('replaces a road that an earlier junction filled in', () => {
+      expect(pickJunction('r44', '4/721', 'r44')).toBe('r4')
+    })
+
+    it('keeps a chosen road that differs from the one filled in earlier', () => {
+      expect(pickJunction('r44', '4/721', 'r4')).toBe('r44')
+    })
+
+    it('leaves the field as it was when the junction has no known road', () => {
+      expect(pickJunction('', '90/57')).toBe('')
+      expect(pickJunction('urban', null)).toBe('urban')
+      expect(pickJunction('r44', '90/57', 'r44')).toBe('r44')
+    })
   })
 })

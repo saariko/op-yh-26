@@ -308,6 +308,8 @@ export function EventFormPage({
   const overnightConfirmed = useRef(new Set<string>())
   const initialDateRef = useRef('')
   const lastPersistedPoliceIdRef = useRef('')
+  /** Road filled in by a picked junction. Null once the person chooses a road. */
+  const autoFilledRoadIdRef = useRef<string | null>(null)
   const stashLatest = useRef<(() => void) | null>(null)
   const stashTimer = useRef<number | null>(null)
 
@@ -460,6 +462,7 @@ export function EventFormPage({
           }
         }
         draftRef.current = nextDraft
+        autoFilledRoadIdRef.current = null
         initialDateRef.current = existing
           ? nextDraft.event_date
           : emptyEventDraft({
@@ -2105,6 +2108,7 @@ export function EventFormPage({
                             label: row.name,
                           }))}
                           onChange={(event) => {
+                            autoFilledRoadIdRef.current = null
                             updateDraft({
                               road_id: event.target.value,
                               ...(variant === 'cockpit' &&
@@ -2160,12 +2164,14 @@ export function EventFormPage({
                             setErrors((current) => ({ ...current, location: undefined }))
                           }}
                           onJunctionCommit={(junction) => {
-                            const nextRoadId = roadIdAfterJunctionSelection(
-                              draft.road_id,
-                              junction.roads,
-                              lookups.roads,
-                            )
+                            const nextRoadId = roadIdAfterJunctionSelection({
+                              currentRoadId: draft.road_id,
+                              autoFilledRoadId: autoFilledRoadIdRef.current,
+                              junctionRoads: junction.roads,
+                              roads: lookups.roads,
+                            })
                             if (!nextRoadId || nextRoadId === draft.road_id) return
+                            autoFilledRoadIdRef.current = nextRoadId
                             updateDraft({ road_id: nextRoadId })
                             setErrors((current) => ({ ...current, road_id: undefined }))
                             queueMicrotask(() => void persistLatest())
@@ -2431,14 +2437,9 @@ export function EventFormPage({
                                 updateDraft({ bus_lane })
                                 queueMicrotask(() => void persistLatest())
                               }}
-                              busLaneLocation={
-                                variant === 'cockpit' ? undefined : (draft.bus_lane_location ?? '')
-                              }
-                              onChangeBusLaneLocation={
-                                variant === 'cockpit'
-                                  ? undefined
-                                  : (bus_lane_location) =>
-                                      updateDraft({ bus_lane_location })
+                              busLaneLocation={draft.bus_lane_location ?? ''}
+                              onChangeBusLaneLocation={(bus_lane_location) =>
+                                updateDraft({ bus_lane_location })
                               }
                               onPersist={() => void persistLatest()}
                               onBumpTreated={(kindId, delta) =>
@@ -2692,27 +2693,11 @@ function ResponderLeadFields({
   onToggleMeans: (value: boolean) => void
   busLane: boolean
   onToggleBusLane: (value: boolean) => void
-  /** Set on the regular event form. Absent on the live cockpit form. */
-  busLaneLocation?: string
-  onChangeBusLaneLocation?: (value: string) => void
+  busLaneLocation: string
+  onChangeBusLaneLocation: (value: string) => void
   onPersist: () => void
   onBumpTreated: (kindId: string, delta: number) => void
 }) {
-  const busLaneLocationField =
-    onChangeBusLaneLocation != null ? (
-      <div className="bus-lane-row__location">
-        <TextField
-          label="מיקום הנת״צ"
-          value={busLaneLocation ?? ''}
-          maxLength={BUS_LANE_LOCATION_MAX_LENGTH}
-          onChange={(event) =>
-            onChangeBusLaneLocation(busLaneLocationForInput(event.target.value))
-          }
-          onBlur={onPersist}
-        />
-      </div>
-    ) : null
-
   return (
     <>
       <TextField
@@ -2733,24 +2718,22 @@ function ResponderLeadFields({
         checked={responder.emergency_means}
         onChange={onToggleMeans}
       />
-      {busLaneLocationField ? (
-        <div className="bus-lane-row">
-          <div className="bus-lane-row__toggle">
-            <Toggle
-              label="נת״צ"
-              checked={busLane}
-              onChange={onToggleBusLane}
-            />
-          </div>
-          {busLaneLocationField}
+      <div className="bus-lane-row">
+        <div className="bus-lane-row__toggle">
+          <Toggle label="נת״צ" checked={busLane} onChange={onToggleBusLane} />
         </div>
-      ) : (
-        <Toggle
-          label="נת״צ"
-          checked={busLane}
-          onChange={onToggleBusLane}
-        />
-      )}
+        <div className="bus-lane-row__location">
+          <TextField
+            label="מיקום הנת״צ"
+            value={busLaneLocation}
+            maxLength={BUS_LANE_LOCATION_MAX_LENGTH}
+            onChange={(event) =>
+              onChangeBusLaneLocation(busLaneLocationForInput(event.target.value))
+            }
+            onBlur={onPersist}
+          />
+        </div>
+      </div>
       <div className="assignment-card__treated">
         <p className="t-label text-secondary">רכבים שטופלו</p>
         <div className="assignment-card__steppers">
